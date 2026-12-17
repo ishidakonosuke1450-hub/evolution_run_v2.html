@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EVOLUTION RUN v2.0 - 進化＆変身3Dランナー</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b1120;
+      touch-action: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
+    }
+
+    #canvas-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #hud {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .hud-box {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      padding: 10px 14px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    #distance-val {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #facc15;
+    }
+
+    #stage-label {
+      font-size: 13px;
+      color: #e2e8f0;
+      margin-top: 2px;
+      font-weight: 600;
+    }
+
+    #env-label {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    #ability-status {
+      text-align: right;
+      min-width: 140px;
+    }
+
+    #ability-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+
+    #ability-detail {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 3px;
+    }
+
+    #next-gate-bar-wrap {
+      margin-top: 6px;
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #next-gate-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #facc15);
+      transition: width 0.12s linear;
+    }
+
+    #banner {
+      position: absolute;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      color: #fef08a;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 15;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    #banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #flash-screen {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.84);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 30;
+    }
+
+    .modal-overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, #1e293b, #0f172a);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 22px;
+      padding: 24px;
+      color: #f8fafc;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-card h1, .modal-card h2 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      line-height: 1.3;
+    }
+
+    .sub-copy {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .choice-btn {
+      text-align: left;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 16px;
+      padding: 14px 16px;
+      color: #f8fafc;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .choice-btn:hover, .choice-btn:active {
+      transform: translateY(-2px);
+      border-color: #facc15;
+      background: rgba(51, 65, 85, 0.95);
+    }
+
+    .choice-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #fde047;
+      margin-bottom: 4px;
+    }
+
+    .choice-desc {
+      font-size: 13px;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 15px 24px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.35);
+      margin-top: 8px;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .prize-box {
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: 16px;
+      padding: 16px;
+      margin: 14px 0 18px;
+    }
+
+    .prize-rank {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #fde047;
+      font-weight: 700;
+    }
+
+    .prize-name {
+      font-size: 22px;
+      font-weight: 900;
+      color: #ffffff;
+      margin: 4px 0 6px;
+    }
+
+    .prize-desc {
+      font-size: 13px;
+      color: #e2e8f0;
+      line-height: 1.5;
+    }
+
+    .tips-list {
+      margin: 0 0 18px;
+      padding-left: 18px;
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.65;
+    }
+
+    #touch-hint {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.65);
+      color: #e2e8f0;
+      font-size: 12px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 10;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap">
+    <canvas id="scene"></canvas>
+    <div id="flash-screen"></div>
+
+    <div id="hud">
+      <div class="hud-box">
+        <div id="distance-val">0 m</div>
+        <div id="stage-label">進化段階: 水色のスライム</div>
+        <div id="env-label">エリア: 都市のリアル道路</div>
+        <div id="next-gate-bar-wrap">
+          <div id="next-gate-bar"></div>
+        </div>
+      </div>
+
+      <div id="ability-status" class="hud-box">
+        <div id="ability-name">基本形態</div>
+        <div id="ability-detail">左右タップ・ドラッグで回避</div>
+      </div>
+    </div>
+
+    <div id="banner"></div>
+    <div id="touch-hint">画面の左右タップ / スワイプ（PC: ← → / A D）で横移動</div>
+
+    <!-- スタート画面 -->
+    <div id="start-modal" class="modal-overlay">
+      <div class="modal-card">
+        <h1>EVOLUTION RUN v2.0</h1>
+        <p class="sub-copy">
+          ゴールはない終わりのないリアル3Dラン！水色のスライムから始まり、中間地点を超えるたびに人間へと進化。人間になった後は、<strong>ゴリラ・鳥・ラッパー</strong>の3択から変身し、さらに先の中間地点では<strong>他の特殊能力を持つ生き物</strong>へと次々変身できます。
+        </p>
+        <ul class="tips-list">
+          <li><strong>進化ペース：</strong> 150m → 350m → 600m → 900m → 1200m（人間到達）とじっくり進化し、速度上昇も緩やかに調整。</li>
+          <li><strong>1200mの3択：</strong> ゴリラ（5回まで障害物破壊）、鳥（空を飛んで回避）、ラッパー（敵減速＆歌う素振りでスコア加算）。</li>
+          <li><strong>1200m以降の中間地点：</strong> カメレオン・チーター・サイ・サメ・タコ・ホタルなど、ゴリラ/鳥/ラッパー以外の特殊能力生物が3択で登場！</li>
+        </ul>
+        <button id="start-btn" class="primary-btn">スタート</button>
+      </div>
+    </div>
+
+    <!-- 変身選択モーダル -->
+    <div id="transform-modal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <h2 id="transform-title">中間地点到達！変身を選択</h2>
+        <p id="transform-sub" class="sub-copy">次の中間地点までこの特殊能力が有効です。</p>
+        <div id="transform-choices" class="choice-grid"></div>
+      </div>
+    </div>
+
+    <!-- ゲームオーバーモーダル -->
+    <div id="gameover-modal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <h2>ラン終了！</h2>
+        <p id="final-distance" class="sub-copy">到達距離: 0 m</p>
+        <div class="prize-box">
+          <div class="prize-rank" id="prize-rank">RECORD AWARD</div>
+          <div class="prize-name" id="prize-name">道端の丸石</div>
+          <div class="prize-desc" id="prize-desc">すべての旅は小さな一歩から。</div>
+        </div>
+        <button id="retry-btn" class="primary-btn">もう一度走る</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    // =========================================================
+    // 1. リアル寄りプロシージャルテクスチャ生成（外部画像不要・高精細）
+    // =========================================================
+    function createAsphaltTexture(baseHex = "#3a3f47", noiseAlpha = 0.14) {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext("2d");
+
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // アスファルト骨材（砂粒・小石）
+      for (let i = 0; i < 18000; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const v = Math.random();
+        ctx.fillStyle = v > 0.5
+          ? `rgba(255,255,255,${noiseAlpha * Math.random()})`
+          : `rgba(0,0,0,${noiseAlpha * 1.4 * Math.random()})`;
+        const sz = 1 + Math.random() * 2.2;
+        ctx.fillRect(x, y, sz, sz);
+      }
+
+      // 道路の微細なひび割れ・タイヤ痕
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.25)";
+      ctx.lineWidth = 1.5;
+      for (let k = 0; k < 6; k++) {
+        ctx.beginPath();
+        let cx = Math.random() * 512;
+        let cy = Math.random() * 512;
+        ctx.moveTo(cx, cy);
+        for (let s = 0; s < 5; s++) {
+          cx += (Math.random() - 0.5) * 45;
+          cy += 20 + Math.random() * 45;
+          ctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+      }
+
+      // センターライン・車線境界
+      ctx.fillStyle = "rgba(250, 204, 21, 0.75)";
+      ctx.fillRect(250, 0, 12, 512);
+
+      ctx.fillStyle = "rgba(248, 250, 252, 0.65)";
+      for (let y = 20; y < 512; y += 128) {
+        ctx.fillRect(124, y, 8, 68);
+        ctx.fillRect(380, y, 8, 68);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 14);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createConcreteTexture(tint = "#8a8f98") {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = tint;
+      ctx.fillRect(0, 0, 256, 256);
+
+      for (let i = 0; i < 7000; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.12)";
+        ctx.fillRect(x, y, 2, 2);
+      }
+      // 型枠の継ぎ目・気泡
+      ctx.strokeStyle = "rgba(30, 41, 59, 0.25)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(4, 4, 248, 248);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createHazardTexture() {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#eab308";
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.fillStyle = "#18181b";
+      for (let i = -256; i < 512; i += 64) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i + 32, 0);
+        ctx.lineTo(i - 96, 256);
+        ctx.lineTo(i - 128, 256);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // リアルな擦れ・汚れ
+      for (let i = 0; i < 2500; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.1)";
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createWoodCrateTexture() {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#855834";
+      ctx.fillRect(0, 0, 256, 256);
+
+      // 木目
+      for (let y = 0; y < 256; y += 3) {
+        ctx.fillStyle = `rgba(45, 25, 10, ${0.05 + Math.random() * 0.1})`;
+        ctx.fillRect(0, y, 256, 2);
+      }
+      // 木枠の縁
+      ctx.strokeStyle = "#4a2e17";
+      ctx.lineWidth = 18;
+      ctx.strokeRect(9, 9, 238, 238);
+
+      ctx.beginPath();
+      ctx.moveTo(18, 18);
+      ctx.lineTo(238, 238);
+      ctx.strokeStyle = "#694224";
+      ctx.lineWidth = 14;
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createRustMetalTexture() {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#52525b";
+      ctx.fillRect(0, 0, 256, 256);
+
+      for (let i = 0; i < 400; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        const r = 4 + Math.random() * 22;
+        ctx.fillStyle = Math.random() > 0.35
+          ? `rgba(154, 52, 18, ${0.12 + Math.random() * 0.2})`
+          : `rgba(24, 24, 27, ${0.12 + Math.random() * 0.18})`;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================
+    // 2. 進化段階・変身能力・環境の定義
+    // =========================================================
+    // 人間到達までの進化マイルストーン（じっくり進むよう調整）
+    const EVOLUTION_STAGES = [
+      { minDist: 0,    name: "水色のスライム",         formKey: "slime" },
+      { minDist: 150,  name: "粘土質のプロトタイプ",   formKey: "clay" },
+      { minDist: 350,  name: "石膏・デッサン人型",     formKey: "plaster" },
+      { minDist: 600,  name: "タクティカル・シルエット", formKey: "silhouette" },
+      { minDist: 900,  name: "リアル・ヒューマン初期", formKey: "human_early" },
+      { minDist: 1200, name: "完全な現代人",           formKey: "human_full" }
+    ];
+
+    // 1200m以降の特殊能力フォーム定義
+    const ABILITY_CATALOG = {
+      gorilla: {
+        id: "gorilla",
+        title: "🦍 ゴリラ（重装パワー）",
+        shortName: "ゴリラ",
+        desc: "障害物に5回ぶつかってもゲームオーバーにならず、破片を散らして粉砕！",
+        maxSmash: 5
+      },
+      bird: {
+        id: "bird",
+        title: "🦅 鳥（滑空フライト）",
+        shortName: "鳥",
+        desc: "上空を優雅に飛び続け、地面の障害物を飛び越えて回避！",
+        maxSmash: 0
+      },
+      rapper: {
+        id: "rapper",
+        title: "🎤 ラッパー（グルーヴ＆フロー）",
+        shortName: "ラッパー",
+        desc: "障害物の接近がゆっくりになり、歌う素振り（ラップ）をするたびにスコアが加算！",
+        maxSmash: 0
+      },
+      chameleon: {
+        id: "chameleon",
+        title: "🦎 カメレオン（光学迷彩）",
+        shortName: "カメレオン",
+        desc: "一定周期で透明化（カモフラージュ）し、障害物をすり抜けて安全突破！",
+        maxSmash: 0
+      },
+      cheetah: {
+        id: "cheetah",
+        title: "🐆 チーター（スプリント突撃）",
+        shortName: "チーター",
+        desc: "高速ダッシュで距離を稼ぎつつ、触れた障害物を弾き飛ばす！",
+        maxSmash: 4
+      },
+      rhino: {
+        id: "rhino",
+        title: "🦏 サイ（アイアン・チャージ）",
+        shortName: "サイ",
+        desc: "分厚い装甲で障害物を6回まで正面突破！",
+        maxSmash: 6
+      },
+      shark: {
+        id: "shark",
+        title: "🦈 サメ（アスファルト・ダイブ）",
+        shortName: "サメ",
+        desc: "路面下に潜行しながら高速滑走し、障害物の下をくぐり抜ける！",
+        maxSmash: 0
+      },
+      octopus: {
+        id: "octopus",
+        title: "🐙 タコ（スミ幕バリア＆スコア増）",
+        shortName: "タコ",
+        desc: "スミのシールドで3回まで衝突を防ぎ、さらに獲得距離スコアが1.5倍！",
+        maxSmash: 3
+      },
+      firefly: {
+        id: "firefly",
+        title: "✨ ホタル（光のタイムスロー）",
+        shortName: "ホタル",
+        desc: "放つ光の波動で周囲の障害物の速度を大幅に低下させ、精密回避を可能にする！",
+        maxSmash: 0
+      }
+    };
+
+    const EXTRA_ABILITY_POOL = [
+      "chameleon", "cheetah", "rhino", "shark", "octopus", "firefly"
+    ];
+
+    // 環境（背景・照明・霧・道路）の移り変わり
+    const ENVIRONMENTS = [
+      {
+        minDist: 0,
+        name: "都市のリアル道路（昼）",
+        skyHex: 0x7dd3fc,
+        fogHex: 0xbae6fd,
+        fogDensity: 0.011,
+        roadHex: "#3b4048",
+        sideHex: 0x2d5a27,
+        lightIntensity: 1.85,
+        ambientIntensity: 0.9
+      },
+      {
+        minDist: 280,
+        name: "灼熱の砂漠ハイウェイ",
+        skyHex: 0xfbbf24,
+        fogHex: 0xfde68a,
+        fogDensity: 0.012,
+        roadHex: "#574b3d",
+        sideHex: 0xd97706,
+        lightIntensity: 2.1,
+        ambientIntensity: 1.0
+      },
+      {
+        minDist: 620,
+        name: "極寒の雪山ルート",
+        skyHex: 0xcbd5e1,
+        fogHex: 0xe2e8f0,
+        fogDensity: 0.013,
+        roadHex: "#475569",
+        sideHex: 0xf1f5f9,
+        lightIntensity: 1.75,
+        ambientIntensity: 1.1
+      },
+      {
+        minDist: 1000,
+        name: "夕暮れの重工業地帯",
+        skyHex: 0xf97316,
+        fogHex: 0xc2410c,
+        fogDensity: 0.012,
+        roadHex: "#2e2a29",
+        sideHex: 0x3f3f46,
+        lightIntensity: 1.65,
+        ambientIntensity: 0.8
+      },
+      {
+        minDist: 1450,
+        name: "ネオン輝く深夜メガシティ",
+        skyHex: 0x090d16,
+        fogHex: 0x111827,
+        fogDensity: 0.013,
+        roadHex: "#1e293b",
+        sideHex: 0x0f172a,
+        lightIntensity: 1.25,
+        ambientIntensity: 0.75
+      }
+    ];
+
+    // 記録に応じた「この世にある価値あるもの」の賞
+    function getAwardByDistance(dist) {
+      if (dist < 150) {
+        return {
+          rank: "TIER 1 • WAYSIDE STONE",
+          name: "道端の丸石",
+          desc: "まだ始まったばかりの第一歩。どんな巨大な山脈も、まずは足元の石ころから。"
+        };
+      }
+      if (dist < 350) {
+        return {
+          rank: "TIER 2 • BRONZE COIN",
+          name: "銅メダル / 1円玉の輝き",
+          desc: "進化の兆しを掴んだ確かな証。小さな金属片にも確かな重みがある。"
+        };
+      }
+      if (dist < 650) {
+        return {
+          rank: "TIER 3 • SILVER INGOT",
+          name: "銀のインゴット",
+          desc: "スピードと障害物が増す中、冷静な判断で手に入れた美しい銀の延べ棒。"
+        };
+      }
+      if (dist < 1050) {
+        return {
+          rank: "TIER 4 • PURE GOLD BAR",
+          name: "純金の延べ棒（ゴールドバー）",
+          desc: "多くのランナーが脱落する領域を突破した証。時代を超えて輝き続ける黄金の価値。"
+        };
+      }
+      if (dist < 1500) {
+        return {
+          rank: "TIER 5 • FLAWLESS DIAMOND",
+          name: "大粒のダイヤモンド",
+          desc: "人間へと進化し、極限のプレッシャーの中で磨き上げられた最高峰の硬度と輝き。"
+        };
+      }
+      if (dist < 2200) {
+        return {
+          rank: "TIER 6 • NATIONAL TREASURE",
+          name: "国宝級の美術品",
+          desc: "一瞬の迷いも許されない超高速帯を駆け抜けた、芸術的とも言える奇跡の記録。"
+        };
+      }
+      return {
+        rank: "TIER 7 • WORLD HERITAGE",
+        name: "世界遺産（人類の至宝）",
+        desc: "歴史に刻まれる伝説のラン。もはや言葉を超えた、この世で最も尊い価値のひとつ。"
+      };
+    }
+
+    // =========================================================
+    // 3. Three.js シーン初期化
+    // =========================================================
+    const canvas = document.getElementById("scene");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x7dd3fc);
+    scene.fog = new THREE.FogExp2(0xbae6fd, 0.011);
+
+    // 少し俯瞰＋奥行きが感じられるカメラ（主人公は横軸Xのみ移動、奥から障害物が迫る）
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 180);
+    camera.position.set(0, 5.2, 9.5);
+    camera.lookAt(0, 1.4, -14);
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.9);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
+    dirLight.position.set(8, 16, 10);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 55;
+    const d = 14;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    // 道路・側面地形
+    const roadTex = createAsphaltTexture("#3b4048", 0.15);
+    const roadMat = new THREE.MeshStandardMaterial({
+      map: roadTex,
+      roughness: 0.85,
+      metalness: 0.08
+    });
+    const roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 150), roadMat);
+    roadMesh.rotation.x = -Math.PI / 2;
+    roadMesh.position.set(0, 0, -55);
+    roadMesh.receiveShadow = true;
+    scene.add(roadMesh);
+
+    const leftGroundMat = new THREE.MeshStandardMaterial({ color: 0x2d5a27, roughness: 0.95 });
+    const rightGroundMat = new THREE.MeshStandardMaterial({ color: 0x2d5a27, roughness: 0.95 });
+    const leftGround = new THREE.Mesh(new THREE.PlaneGeometry(45, 150), leftGroundMat);
+    leftGround.rotation.x = -Math.PI / 2;
+    leftGround.position.set(-27.3, -0.04, -55);
+    leftGround.receiveShadow = true;
+    scene.add(leftGround);
+
+    const rightGround = new THREE.Mesh(new THREE.PlaneGeometry(45, 150), rightGroundMat);
+    rightGround.rotation.x = -Math.PI / 2;
+    rightGround.position.set(27.3, -0.04, -55);
+    rightGround.receiveShadow = true;
+    scene.add(rightGround);
+
+    // 道路脇の建造物・柱（奥から手前へ流れてスピード感・リアル感を演出）
+    const sceneryProps = [];
+    const propGeo = new THREE.BoxGeometry(1.1, 3.6, 1.1);
+    const propMat = new THREE.MeshStandardMaterial({
+      map: createRustMetalTexture(),
+      roughness: 0.7,
+      metalness: 0.35
+    });
+    for (let i = 0; i < 24; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const mesh = new THREE.Mesh(propGeo, propMat);
+      const zPos = -110 + Math.floor(i / 2) * 10;
+      mesh.position.set(side * (5.6 + (i % 3) * 1.4), 1.8, zPos);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      sceneryProps.push(mesh);
+    }
+
+    // =========================================================
+    // 4. リアル寄りテクスチャ＆障害物ファクトリー
+    // =========================================================
+    const hazardTex = createHazardTexture();
+    const concreteTex = createConcreteTexture("#94a3b8");
+    const woodTex = createWoodCrateTexture();
+    const rustTex = createRustMetalTexture();
+
+    const obstacleMaterials = {
+      barricade: new THREE.MeshStandardMaterial({ map: hazardTex, roughness: 0.65, metalness: 0.15 }),
+      concrete: new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.9, metalness: 0.05 }),
+      crate: new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.85, metalness: 0.05 }),
+      steel: new THREE.MeshStandardMaterial({ map: rustTex, roughness: 0.55, metalness: 0.6 })
+    };
+
+    const obstacles = [];
+    const debrisList = [];
+
+    function spawnObstacle() {
+      const laneX = (Math.random() - 0.5) * 7.6; // -3.8 〜 +3.8 の横軸範囲
+      const envIdx = currentEnvIndex;
+      let kind = "barricade";
+      const r = Math.random();
+
+      if (envIdx === 0) {
+        kind = r < 0.35 ? "barricade" : r < 0.7 ? "concrete" : "crate";
+      } else if (envIdx === 1) {
+        kind = r < 0.45 ? "concrete" : r < 0.8 ? "crate" : "steel";
+      } else if (envIdx === 2) {
+        kind = r < 0.4 ? "barricade" : r < 0.75 ? "steel" : "concrete";
+      } else {
+        kind = r < 0.45 ? "steel" : r < 0.75 ? "barricade" : "crate";
+      }
+
+      let mesh;
+      let hitRadius = 0.85;
+
+      if (kind === "barricade") {
+        mesh = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.15, 0.75), obstacleMaterials.barricade);
+        mesh.position.set(laneX, 0.575, -95);
+        hitRadius = 0.92;
+      } else if (kind === "concrete") {
+        mesh = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.35, 1.35), obstacleMaterials.concrete);
+        mesh.position.set(laneX, 0.675, -95);
+        hitRadius = 0.9;
+      } else if (kind === "crate") {
+        mesh = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.45, 1.45), obstacleMaterials.crate);
+        mesh.position.set(laneX, 0.725, -95);
+        hitRadius = 0.92;
+      } else {
+        mesh = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.5, 0.85), obstacleMaterials.steel);
+        mesh.position.set(laneX, 0.75, -95);
+        hitRadius = 0.95;
+      }
+
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+
+      obstacles.push({
+        mesh,
+        kind,
+        hitRadius,
+        passed: false,
+        smashed: false
+      });
+    }
+
+    // 破壊エフェクト（破片が飛び散る）
+    function spawnSmashEffect(pos, colorHex = 0xfacc15) {
+      for (let i = 0; i < 14; i++) {
+        const pieceGeo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
+        const pieceMat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: 0.6,
+          metalness: 0.2
+        });
+        const piece = new THREE.Mesh(pieceGeo, pieceMat);
+        piece.position.copy(pos);
+        piece.castShadow = true;
+        scene.add(piece);
+
+        debrisList.push({
+          mesh: piece,
+          vx: (Math.random() - 0.5) * 11,
+          vy: 3.5 + Math.random() * 7.5,
+          vz: (Math.random() - 0.5) * 9,
+          rx: (Math.random() - 0.5) * 12,
+          ry: (Math.random() - 0.5) * 12,
+          life: 0.85
+        });
+      }
+    }
+
+    // =========================================================
+    // 5. 主人公モデル（スライム → 進化段階 → ゴリラ/鳥/ラッパー/特殊生物）
+    // =========================================================
+    const playerGroup = new THREE.Group();
+    playerGroup.position.set(0, 0, 2.5);
+    scene.add(playerGroup);
+
+    // 能力エフェクト用（タコのスミ幕シールド・ホタルの光輪など）
+    let auraMesh = null;
+    let micMesh = null;
+    let wingLeft = null;
+    let wingRight = null;
+    let bodyParts = {};
+
+    function clearPlayerChildren() {
+      while (playerGroup.children.length > 0) {
+        playerGroup.remove(playerGroup.children[0]);
+      }
+      auraMesh = null;
+      micMesh = null;
+      wingLeft = null;
+      wingRight = null;
+      bodyParts = {};
+    }
+
+    function buildCharacterMesh(modeKey) {
+      clearPlayerChildren();
+
+      if (modeKey === "slime") {
+        // 水色のスライム（半透明・ぷるぷる）
+        const mat = new THREE.MeshPhysicalMaterial({
+          color: 0x22d3ee,
+          roughness: 0.12,
+          metalness: 0.05,
+          transmission: 0.35,
+          transparent: true,
+          opacity: 0.92
+        });
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.75, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.65), mat);
+        dome.scale.set(1.15, 0.9, 1.05);
+        dome.position.y = 0.12;
+        dome.castShadow = true;
+        playerGroup.add(dome);
+        bodyParts.main = dome;
+
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), eyeMat);
+        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), eyeMat);
+        eyeL.position.set(-0.24, 0.48, -0.62);
+        eyeR.position.set(0.24, 0.48, -0.62);
+        playerGroup.add(eyeL, eyeR);
+        return;
+      }
+
+      // 人型ベース（粘土 / 石膏 / シルエット / 人間初期 / 現代人 / ラッパー）
+      let skinColor = 0xd6b48c;
+      let shirtColor = 0x64748b;
+      let pantsColor = 0x334155;
+      let roughness = 0.7;
+
+      if (modeKey === "clay") {
+        skinColor = 0xc29b70;
+        shirtColor = 0xb08968;
+        pantsColor = 0x8d6e63;
+        roughness = 0.88;
+      } else if (modeKey === "plaster") {
+        skinColor = 0xf1f5f9;
+        shirtColor = 0xe2e8f0;
+        pantsColor = 0xcbd5e1;
+        roughness = 0.85;
+      } else if (modeKey === "silhouette") {
+        skinColor = 0x1e293b;
+        shirtColor = 0x0f172a;
+        pantsColor = 0x020617;
+        roughness = 0.5;
+      } else if (modeKey === "human_early") {
+        skinColor = 0xeab68c;
+        shirtColor = 0x2563eb;
+        pantsColor = 0x1e293b;
+        roughness = 0.65;
+      } else if (modeKey === "human_full" || modeKey === "rapper") {
+        skinColor = 0xf1c29b;
+        shirtColor = modeKey === "rapper" ? 0xf59e0b : 0x0ea5e9;
+        pantsColor = 0x1e293b;
+        roughness = 0.58;
+      }
+
+      if (["clay", "plaster", "silhouette", "human_early", "human_full", "rapper"].includes(modeKey)) {
+        const torsoMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness });
+        const legMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness });
+        const headMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness });
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.92, 0.42), torsoMat);
+        torso.position.y = 1.15;
+        torso.castShadow = true;
+        playerGroup.add(torso);
+        bodyParts.torso = torso;
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 20), headMat);
+        head.position.y = 1.92;
+        head.castShadow = true;
+        playerGroup.add(head);
+        bodyParts.head = head;
+
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.72, 0.32), legMat);
+        const legR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.72, 0.32), legMat);
+        legL.position.set(-0.2, 0.36, 0);
+        legR.position.set(0.2, 0.36, 0);
+        legL.castShadow = true;
+        legR.castShadow = true;
+        playerGroup.add(legL, legR);
+        bodyParts.legL = legL;
+        bodyParts.legR = legR;
+
+        const armL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.68, 0.24), headMat);
+        const armR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.68, 0.24), headMat);
+        armL.position.set(-0.52, 1.18, 0);
+        armR.position.set(0.52, 1.18, 0);
+        armL.castShadow = true;
+        armR.castShadow = true;
+        playerGroup.add(armL, armR);
+        bodyParts.armL = armL;
+        bodyParts.armR = armR;
+
+        if (modeKey === "rapper") {
+          // マイク＆ゴールドチェーン風アクセント
+          const mic = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.06, 0.04, 0.36, 12),
+            new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 })
+          );
+          mic.position.set(0.55, 1.55, -0.35);
+          mic.rotation.x = Math.PI * 0.35;
+          playerGroup.add(mic);
+          micMesh = mic;
+        }
+        return;
+      }
+
+      // ゴリラ
+      if (modeKey === "gorilla") {
+        const furMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.88 });
+        const chestMat = new THREE.MeshStandardMaterial({ color: 0x52525b, roughness: 0.82 });
+
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.25, 0.95), furMat);
+        body.position.y = 1.15;
+        body.castShadow = true;
+        playerGroup.add(body);
+        bodyParts.torso = body;
+
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 0.25), chestMat);
+        chest.position.set(0, 1.18, -0.45);
+        playerGroup.add(chest);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.58, 0.62), furMat);
+        head.position.set(0, 1.95, -0.15);
+        head.castShadow = true;
+        playerGroup.add(head);
+        bodyParts.head = head;
+
+        const armL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.05, 0.36), furMat);
+        const armR = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.05, 0.36), furMat);
+        armL.position.set(-0.82, 0.9, -0.1);
+        armR.position.set(0.82, 0.9, -0.1);
+        armL.castShadow = true;
+        armR.castShadow = true;
+        playerGroup.add(armL, armR);
+        bodyParts.armL = armL;
+        bodyParts.armR = armR;
+        return;
+      }
+
+      // 鳥
+      if (modeKey === "bird") {
+        const featherMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.65 });
+        const wingMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 });
+        const beakMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
+
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 18, 16), featherMat);
+        body.scale.set(0.9, 0.85, 1.45);
+        body.position.y = 0.6;
+        body.castShadow = true;
+        playerGroup.add(body);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 16), featherMat);
+        head.position.set(0, 0.95, -0.65);
+        playerGroup.add(head);
+
+        const beak = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.36, 10), beakMat);
+        beak.rotation.x = -Math.PI / 2;
+        beak.position.set(0, 0.92, -1.08);
+        playerGroup.add(beak);
+
+        wingLeft = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.08, 0.55), wingMat);
+        wingLeft.position.set(-0.95, 0.72, -0.1);
+        wingLeft.castShadow = true;
+        playerGroup.add(wingLeft);
+
+        wingRight = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.08, 0.55), wingMat);
+        wingRight.position.set(0.95, 0.72, -0.1);
+        wingRight.castShadow = true;
+        playerGroup.add(wingRight);
+        return;
+      }
+
+      // その他の特殊能力生物（カメレオン / チーター / サイ / サメ / タコ / ホタル）
+      const colorMap = {
+        chameleon: 0x10b981,
+        cheetah: 0xeab308,
+        rhino: 0x64748b,
+        shark: 0x0284c7,
+        octopus: 0xec4899,
+        firefly: 0xa3e635
+      };
+      const mainMat = new THREE.MeshStandardMaterial({
+        color: colorMap[modeKey] || 0x38bdf8,
+        roughness: modeKey === "firefly" ? 0.25 : 0.6,
+        emissive: modeKey === "firefly" ? 0x65a30d : 0x000000,
+        emissiveIntensity: modeKey === "firefly" ? 0.65 : 0,
+        transparent: modeKey === "chameleon",
+        opacity: modeKey === "chameleon" ? 0.65 : 1
+      });
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 1.45), mainMat);
+      body.position.y = 0.75;
+      body.castShadow = true;
+      playerGroup.add(body);
+      bodyParts.main = body;
+
+      // サイならツノ、サメなら背ビレ、ホタルなら光るオーラ
+      if (modeKey === "rhino") {
+        const horn = new THREE.Mesh(
+          new THREE.ConeGeometry(0.16, 0.55, 10),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+        );
+        horn.rotation.x = -Math.PI / 2;
+        horn.position.set(0, 1.05, -0.92);
+        playerGroup.add(horn);
+      } else if (modeKey === "shark") {
+        const fin = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.65, 4), mainMat);
+        fin.position.set(0, 1.35, 0);
+        playerGroup.add(fin);
+      } else if (modeKey === "octopus") {
+        const shield = new THREE.Mesh(
+          new THREE.SphereGeometry(1.25, 20, 20),
+          new THREE.MeshBasicMaterial({ color: 0xc084fc, wireframe: true, transparent: true, opacity: 0.45 })
+        );
+        shield.position.y = 0.85;
+        playerGroup.add(shield);
+        auraMesh = shield;
+      } else if (modeKey === "firefly") {
+        const glow = new THREE.Mesh(
+          new THREE.SphereGeometry(1.35, 20, 20),
+          new THREE.MeshBasicMaterial({ color: 0xd9f99d, transparent: true, opacity: 0.25 })
+        );
+        glow.position.y = 0.85;
+        playerGroup.add(glow);
+        auraMesh = glow;
+      }
+    }
+
+    // =========================================================
+    // 6. ゲーム状態管理・進化・変身ロジック
+    // =========================================================
+    let isRunning = false;
+    let isPausedForChoice = false;
+    let distance = 0;
+    let baseSpeed = 13.5; // 初期速度（ゆっくりめに調整）
+    let playerX = 0;
+    let targetX = 0;
+    let elapsedTime = 0;
+    let spawnCooldown = 0;
+
+    let currentStageIndex = 0;
+    let currentEnvIndex = 0;
+
+    // 1200m到達時の3択イベント用フラグ
+    let humanChoiceTriggered = false;
+    // 1200m以降の中間地点（350mごと：1550, 1900, 2250...）
+    let nextExtraMilestone = 1550;
+    let transformCount = 0; // 1回目がゴリラ/鳥/ラッパー、2回目以降が特殊能力生物
+
+    // 現在の特殊能力状態
+    let activeAbility = null; // null | ABILITY_CATALOG のオブジェクト
+    let smashRemaining = 0;
+    let rapperBeatTimer = 0;
+    let chameleonStealth = false;
+    let chameleonTimer = 0;
+
+    // UI要素
+    const distanceValEl = document.getElementById("distance-val");
+    const stageLabelEl = document.getElementById("stage-label");
+    const envLabelEl = document.getElementById("env-label");
+    const nextGateBarEl = document.getElementById("next-gate-bar");
+    const abilityNameEl = document.getElementById("ability-name");
+    const abilityDetailEl = document.getElementById("ability-detail");
+    const bannerEl = document.getElementById("banner");
+    const flashEl = document.getElementById("flash-screen");
+
+    const startModal = document.getElementById("start-modal");
+    const transformModal = document.getElementById("transform-modal");
+    const transformTitleEl = document.getElementById("transform-title");
+    const transformSubEl = document.getElementById("transform-sub");
+    const transformChoicesEl = document.getElementById("transform-choices");
+    const gameoverModal = document.getElementById("gameover-modal");
+
+    function showBanner(text) {
+      bannerEl.textContent = text;
+      bannerEl.classList.add("show");
+      clearTimeout(showBanner._t);
+      showBanner._t = setTimeout(() => {
+        bannerEl.classList.remove("show");
+      }, 2400);
+    }
+
+    function triggerFlash() {
+      flashEl.style.opacity = "0.55";
+      setTimeout(() => {
+        flashEl.style.opacity = "0";
+      }, 120);
+    }
+
+    function applyEnvironment(idx) {
+      const env = ENVIRONMENTS[idx];
+      scene.background.setHex(env.skyHex);
+      scene.fog.color.setHex(env.fogHex);
+      scene.fog.density = env.fogDensity;
+
+      roadTex.dispose();
+      const newTex = createAsphaltTexture(env.roadHex, 0.16);
+      roadMat.map = newTex;
+      roadMat.needsUpdate = true;
+
+      leftGroundMat.color.setHex(env.sideHex);
+      rightGroundMat.color.setHex(env.sideHex);
+      dirLight.intensity = env.lightIntensity;
+      hemiLight.intensity = env.ambientIntensity;
+      envLabelEl.textContent = `エリア: ${env.name}`;
+    }
+
+    function updateEvolutionStage() {
+      let nextIdx = 0;
+      for (let i = EVOLUTION_STAGES.length - 1; i >= 0; i--) {
+        if (distance >= EVOLUTION_STAGES[i].minDist) {
+          nextIdx = i;
+          break;
+        }
+      }
+      if (nextIdx !== currentStageIndex && !activeAbility) {
+        currentStageIndex = nextIdx;
+        const st = EVOLUTION_STAGES[currentStageIndex];
+        stageLabelEl.textContent = `進化段階: ${st.name}`;
+        buildCharacterMesh(st.formKey);
+        triggerFlash();
+        showBanner(`進化！ ${st.name} になった`);
+      } else if (!activeAbility) {
+        stageLabelEl.textContent = `進化段階: ${EVOLUTION_STAGES[currentStageIndex].name}`;
+      }
+    }
+
+    function openTransformModal(mode) {
+      isPausedForChoice = true;
+      transformChoicesEl.innerHTML = "";
+
+      let options = [];
+      if (mode === "human_three") {
+        transformTitleEl.textContent = "1200m到達！人間から3つの姿へ変身";
+        transformSubEl.textContent = "次の中間地点（1550m）まで有効です。どの能力で駆け抜けますか？";
+        options = [ABILITY_CATALOG.gorilla, ABILITY_CATALOG.bird, ABILITY_CATALOG.rapper];
+      } else {
+        transformCount += 1;
+        transformTitleEl.textContent = `中間地点到達（変身 #${transformCount + 1}）！特殊能力生物を選択`;
+        transformSubEl.textContent = "ゴリラ・鳥・ラッパー以外の能力から1つ選んでください（次の中間地点まで有効）。";
+        const shuffled = [...EXTRA_ABILITY_POOL].sort(() => Math.random() - 0.5);
+        options = shuffled.slice(0, 3).map(k => ABILITY_CATALOG[k]);
+      }
+
+      options.forEach(ab => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.innerHTML = `<div class="choice-title">${ab.title}</div><div class="choice-desc">${ab.desc}</div>`;
+        btn.addEventListener("click", () => {
+          selectAbility(ab);
+        });
+        transformChoicesEl.appendChild(btn);
+      });
+
+      transformModal.classList.remove("hidden");
+    }
+
+    function selectAbility(ab) {
+      activeAbility = ab;
+      smashRemaining = ab.maxSmash || 0;
+      rapperBeatTimer = 0;
+      chameleonStealth = false;
+      chameleonTimer = 0;
+
+      buildCharacterMesh(ab.id);
+      stageLabelEl.textContent = `変身中: ${ab.shortName}`;
+      abilityNameEl.textContent = `能力: ${ab.shortName}`;
+      updateAbilityHudText();
+
+      transformModal.classList.add("hidden");
+      isPausedForChoice = false;
+      triggerFlash();
+      showBanner(`${ab.title} に変身！`);
+    }
+
+    function updateAbilityHudText() {
+      if (!activeAbility) {
+        abilityNameEl.textContent = "基本形態";
+        abilityDetailEl.textContent = "左右タップ・ドラッグで回避";
+        return;
+      }
+      if (activeAbility.id === "gorilla" || activeAbility.id === "rhino" || activeAbility.id === "cheetah") {
+        abilityDetailEl.textContent = `破壊可能残り: ${smashRemaining} 回`;
+      } else if (activeAbility.id === "bird") {
+        abilityDetailEl.textContent = "上空飛行中：地面の障害物を回避";
+      } else if (activeAbility.id === "rapper") {
+        abilityDetailEl.textContent = "敵減速中！歌う素振りでスコア加算";
+      } else if (activeAbility.id === "chameleon") {
+        abilityDetailEl.textContent = chameleonStealth ? "光学迷彩中（すり抜け可）" : "擬態チャージ中...";
+      } else if (activeAbility.id === "shark") {
+        abilityDetailEl.textContent = "路面下ダイブ中：障害物の下をすり抜け";
+      } else if (activeAbility.id === "octopus") {
+        abilityDetailEl.textContent = `スミ幕残り: ${smashRemaining} 回 / 距離1.5倍`;
+      } else if (activeAbility.id === "firefly") {
+        abilityDetailEl.textContent = "光の波動で障害物を大幅減速中";
+      }
+    }
+
+    function resetGame() {
+      // 既存障害物・破片をクリア
+      obstacles.forEach(o => scene.remove(o.mesh));
+      obstacles.length = 0;
+      debrisList.forEach(d => scene.remove(d.mesh));
+      debrisList.length = 0;
+
+      distance = 0;
+      baseSpeed = 13.5;
+      playerX = 0;
+      targetX = 0;
+      elapsedTime = 0;
+      spawnCooldown = 0.6;
+
+      currentStageIndex = 0;
+      currentEnvIndex = 0;
+      humanChoiceTriggered = false;
+      nextExtraMilestone = 1550;
+      transformCount = 0;
+      activeAbility = null;
+      smashRemaining = 0;
+      rapperBeatTimer = 0;
+      chameleonStealth = false;
+      chameleonTimer = 0;
+
+      playerGroup.position.set(0, 0, 2.5);
+      applyEnvironment(0);
+      buildCharacterMesh("slime");
+      stageLabelEl.textContent = `進化段階: ${EVOLUTION_STAGES[0].name}`;
+      abilityNameEl.textContent = "基本形態";
+      abilityDetailEl.textContent = "左右タップ・ドラッグで回避";
+      distanceValEl.textContent = "0 m";
+      nextGateBarEl.style.width = "0%";
+
+      startModal.classList.add("hidden");
+      gameoverModal.classList.add("hidden");
+      transformModal.classList.add("hidden");
+
+      isPausedForChoice = false;
+      isRunning = true;
+      showBanner("水色のスライムでスタート！");
+    }
+
+    function triggerGameOver() {
+      isRunning = false;
+      const finalM = Math.floor(distance);
+      const award = getAwardByDistance(finalM);
+
+      document.getElementById("final-distance").textContent = `到達距離: ${finalM} m`;
+      document.getElementById("prize-rank").textContent = award.rank;
+      document.getElementById("prize-name").textContent = award.name;
+      document.getElementById("prize-desc").textContent = award.desc;
+
+      gameoverModal.classList.remove("hidden");
+    }
+
+    // =========================================================
+    // 7. 入力操作（スマホのタップ・ドラッグ＆PCのキーボード）
+    // =========================================================
+    let pointerActive = false;
+
+    function setTargetFromClientX(clientX) {
+      const ratio = clientX / window.innerWidth; // 0.0 〜 1.0
+      targetX = (ratio - 0.5) * 8.2; // -4.1 〜 +4.1
+      targetX = Math.max(-4.1, Math.min(4.1, targetX));
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!isRunning || isPausedForChoice) return;
+      pointerActive = true;
+      setTargetFromClientX(e.clientX);
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!isRunning || isPausedForChoice || !pointerActive) return;
+      setTargetFromClientX(e.clientX);
+    });
+
+    function stopPointer() {
+      pointerActive = false;
+    }
+    canvas.addEventListener("pointerup", stopPointer);
+    canvas.addEventListener("pointercancel", stopPointer);
+
+    const keys = { left: false, right: false };
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+    });
+
+    document.getElementById("start-btn").addEventListener("click", resetGame);
+    document.getElementById("retry-btn").addEventListener("click", resetGame);
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================
+    // 8. メインループ（奥から手前へ迫る障害物・進化・能力アニメーション）
+    // =========================================================
+    let prevTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - prevTime) / 1000);
+      prevTime = now;
+
+      if (!isRunning || isPausedForChoice) {
+        renderer.render(scene, camera);
+        return;
+      }
+
+      elapsedTime += dt;
+
+      // スピード上昇（早くなりすぎないよう緩やかにカーブ）
+      let speedMultiplier = 1.0;
+      if (activeAbility && activeAbility.id === "cheetah") {
+        speedMultiplier = 1.32;
+      }
+      const currentSpeed = (baseSpeed + Math.min(14.5, distance * 0.0065)) * speedMultiplier;
+
+      // 距離加算（タコは1.5倍）
+      const distGain = currentSpeed * dt * (activeAbility && activeAbility.id === "octopus" ? 1.5 : 1.0);
+      distance += distGain;
+
+      // 環境の移り変わりチェック
+      let targetEnvIdx = 0;
+      for (let i = ENVIRONMENTS.length - 1; i >= 0; i--) {
+        if (distance >= ENVIRONMENTS[i].minDist) {
+          targetEnvIdx = i;
+          break;
+        }
+      }
+      if (targetEnvIdx !== currentEnvIndex) {
+        currentEnvIndex = targetEnvIdx;
+        applyEnvironment(currentEnvIndex);
+        showBanner(`エリア変化: ${ENVIRONMENTS[currentEnvIdx].name}`);
+      }
+
+      // 進化チェック
+      updateEvolutionStage();
+
+      // 中間地点（1200mで人間からの3択、以降350mごとで他生物の3択）
+      if (!humanChoiceTriggered && distance >= 1200) {
+        humanChoiceTriggered = true;
+        openTransformModal("human_three");
+        renderer.render(scene, camera);
+        return;
+      } else if (humanChoiceTriggered && distance >= nextExtraMilestone) {
+        nextExtraMilestone += 350;
+        openTransformModal("extra_bio");
+        renderer.render(scene, camera);
+        return;
+      }
+
+      // 次のゲートまでの進捗バー表示
+      if (!humanChoiceTriggered) {
+        const pct = Math.min(100, (distance / 1200) * 100);
+        nextGateBarEl.style.width = `${pct}%`;
+      } else {
+        const prevGate = nextExtraMilestone - 350;
+        const pct = Math.min(100, ((distance - prevGate) / 350) * 100);
+        nextGateBarEl.style.width = `${pct}%`;
+      }
+
+      distanceValEl.textContent = `${Math.floor(distance)} m`;
+
+      // キーボード左右移動
+      if (keys.left) targetX = Math.max(-4.1, targetX - 7.5 * dt);
+      if (keys.right) targetX = Math.min(4.1, targetX + 7.5 * dt);
+
+      // 主人公の横軸移動（滑らか追従）
+      playerX += (targetX - playerX) * Math.min(1, dt * 13);
+      playerGroup.position.x = playerX;
+
+      // キャラクター別アニメーション＆特殊能力挙動
+      const abilityId = activeAbility ? activeAbility.id : null;
+      let targetY = 0;
+
+      if (abilityId === "bird") {
+        // 鳥：上空を飛んで地面の障害物を飛び越える
+        targetY = 2.45 + Math.sin(elapsedTime * 7) * 0.22;
+        if (wingLeft && wingRight) {
+          const flap = Math.sin(elapsedTime * 16) * 0.45;
+          wingLeft.rotation.z = flap;
+          wingRight.rotation.z = -flap;
+        }
+      } else if (abilityId === "shark") {
+        // サメ：地面に潜行して障害物の下をすり抜ける
+        targetY = -0.55;
+        playerGroup.rotation.x = 0.25;
+      } else if (abilityId === "rapper") {
+        // ラッパー：歌う素振り（ラップ）をするたびにスコア加算
+        targetY = Math.abs(Math.sin(elapsedTime * 9)) * 0.16;
+        if (bodyParts.armR) {
+          bodyParts.armR.rotation.x = -0.9 + Math.sin(elapsedTime * 11) * 0.35;
+        }
+        if (bodyParts.head) {
+          bodyParts.head.rotation.y = Math.sin(elapsedTime * 8) * 0.28;
+        }
+        rapperBeatTimer += dt;
+        if (rapperBeatTimer >= 1.1) {
+          rapperBeatTimer = 0;
+          distance += 12; // 歌う素振り（フロー）でボーナススコア加算
+          showBanner("🎤 YO! フロー決まって +12m！");
+        }
+      } else if (abilityId === "chameleon") {
+        chameleonTimer += dt;
+        if (chameleonTimer > 2.2) {
+          chameleonTimer = 0;
+          chameleonStealth = !chameleonStealth;
+          if (bodyParts.main) {
+            bodyParts.main.material.opacity = chameleonStealth ? 0.18 : 0.72;
+          }
+          updateAbilityHudText();
+        }
+      } else if (abilityId === "gorilla" || abilityId === "rhino") {
+        targetY = Math.abs(Math.sin(elapsedTime * 8)) * 0.12;
+        if (bodyParts.armL && bodyParts.armR) {
+          bodyParts.armL.rotation.x = Math.sin(elapsedTime * 8) * 0.45;
+          bodyParts.armR.rotation.x = -Math.sin(elapsedTime * 8) * 0.45;
+        }
+      } else {
+        // スライム・進化人型：走る・跳ねるモーション
+        playerGroup.rotation.x = 0;
+        if (currentStageIndex === 0 && !activeAbility) {
+          const squash = 1 + Math.sin(elapsedTime * 12) * 0.08;
+          playerGroup.scale.set(squash, 2 - squash, squash);
+        } else {
+          playerGroup.scale.set(1, 1, 1);
+          if (bodyParts.legL && bodyParts.legR) {
+            bodyParts.legL.rotation.x = Math.sin(elapsedTime * 12) * 0.6;
+            bodyParts.legR.rotation.x = -Math.sin(elapsedTime * 12) * 0.6;
+          }
+        }
+      }
+
+      if (abilityId !== "bird" && abilityId !== "shark") {
+        playerGroup.rotation.x = 0;
+      }
+      playerGroup.position.y += (targetY - playerGroup.position.y) * Math.min(1, dt * 10);
+
+      if (auraMesh) {
+        auraMesh.rotation.y += dt * 2.2;
+      }
+
+      // 道路テクスチャと周囲の建造物を奥→手前へスクロール
+      roadTex.offset.y -= (currentSpeed * dt) * 0.18;
+      for (let i = 0; i < sceneryProps.length; i++) {
+        const p = sceneryProps[i];
+        p.position.z += currentSpeed * dt;
+        if (p.position.z > 16) {
+          p.position.z -= 120;
+        }
+      }
+
+      // 障害物生成（少し余裕を持たせた間隔）
+      spawnCooldown -= dt;
+      if (spawnCooldown <= 0) {
+        spawnObstacle();
+        const minInterval = Math.max(0.58, 1.18 - distance * 0.00022);
+        spawnCooldown = minInterval + Math.random() * 0.35;
+      }
+
+      // ラッパーやホタルは障害物の接近速度を遅くする
+      let obstacleSpeedScale = 1.0;
+      if (abilityId === "rapper") obstacleSpeedScale = 0.62;
+      if (abilityId === "firefly") obstacleSpeedScale = 0.55;
+
+      // 障害物移動＆当たり判定
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const obs = obstacles[i];
+        obs.mesh.position.z += currentSpeed * obstacleSpeedScale * dt;
+
+        // 衝突判定（プレイヤーは z = 2.5 付近）
+        if (!obs.smashed && Math.abs(obs.mesh.position.z - playerGroup.position.z) < obs.hitRadius + 0.55) {
+          const dx = Math.abs(obs.mesh.position.x - playerGroup.position.x);
+          if (dx < obs.hitRadius + 0.52) {
+            // 鳥は上空、サメは地中、カメレオン光学迷彩中はすり抜け可能
+            const canEvadeByForm =
+              abilityId === "bird" ||
+              abilityId === "shark" ||
+              (abilityId === "chameleon" && chameleonStealth);
+
+            if (canEvadeByForm) {
+              // すり抜け成功
+            } else if (smashRemaining > 0) {
+              // ゴリラ / サイ / チーター / タコ の破壊・バリア消費
+              smashRemaining -= 1;
+              obs.smashed = true;
+              spawnSmashEffect(obs.mesh.position, abilityId === "octopus" ? 0xc084fc : 0xfacc15);
+              scene.remove(obs.mesh);
+              obstacles.splice(i, 1);
+              updateAbilityHudText();
+              showBanner(`突破！（残り ${smashRemaining} 回）`);
+              continue;
+            } else {
+              triggerGameOver();
+              break;
+            }
+          }
+        }
+
+        // 手前を通り過ぎたら削除
+        if (obs.mesh.position.z > 14) {
+          scene.remove(obs.mesh);
+          obstacles.splice(i, 1);
+        }
+      }
+
+      // 破壊エフェクトの破片更新
+      for (let i = debrisList.length - 1; i >= 0; i--) {
+        const dPiece = debrisList[i];
+        dPiece.life -= dt;
+        dPiece.vy -= 22 * dt;
+        dPiece.mesh.position.x += dPiece.vx * dt;
+        dPiece.mesh.position.y += dPiece.vy * dt;
+        dPiece.mesh.position.z += dPiece.vz * dt;
+        dPiece.mesh.rotation.x += dPiece.rx * dt;
+        dPiece.mesh.rotation.y += dPiece.ry * dt;
+
+        if (dPiece.life <= 0) {
+          scene.remove(dPiece.mesh);
+          debrisList.splice(i, 1);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // 初期描画
+    applyEnvironment(0);
+    buildCharacterMesh("slime");
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
